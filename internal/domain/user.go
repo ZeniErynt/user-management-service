@@ -56,7 +56,7 @@ func NewUser(name, email, plainPassword string) *User {
 }
 
 func (u *User) ValidateName() error {
-	normalizedName := strings.TrimSpace(u.name)
+	normalizedName := strings.TrimSpace((*u).name)
 	if normalizedName == "" {
 		return ErrInvalidName
 	}
@@ -68,13 +68,13 @@ func (u *User) ValidateName() error {
 	if length > MaxNameLength {
 		return ErrInvalidName
 	}
-	u.name = normalizedName
+	(*u).name = normalizedName
 
 	return nil
 }
 
 func (u *User) ValidateEmail() error {
-	normalizedEmail := strings.ToLower(strings.TrimSpace(u.email))
+	normalizedEmail := strings.ToLower(strings.TrimSpace((*u).email))
 	if normalizedEmail == "" {
 		return ErrInvalidEmail
 	}
@@ -89,44 +89,41 @@ func (u *User) ValidateEmail() error {
 	if addr.Address != normalizedEmail {
 		return ErrInvalidEmail
 	}
-	u.email = normalizedEmail
+	(*u).email = normalizedEmail
 
 	return nil
 }
 
 func (u *User) ValidatePassword() error {
-	if u.password == "" {
+	if (*u).password == "" {
 		return ErrInvalidPasswordLength
 	}
-
-	if len(u.password) < MinPasswordLength {
+	if len((*u).password) < MinPasswordLength {
 		return ErrInvalidPasswordLength
 	}
-
-	if len(u.password) > MaxPasswordLength {
+	if len((*u).password) > MaxPasswordLength {
 		return ErrInvalidPasswordLength
 	}
-
 	return nil
 }
 
 func (u *User) SetCreatedAt() {
 	now := time.Now().UTC()
-	u.createdAt = &now
+	(*u).createdAt = &now
 }
 
 func (u *User) SetUpdatedAt() {
 	now := time.Now().UTC()
-	u.updatedAt = &now
+	(*u).updatedAt = &now
 }
 
 func (u *User) SetDeletedAt() {
 	now := time.Now().UTC()
-	u.deletedAt = &now
+	(*u).deletedAt = &now
 }
 
 func (u *User) IsDeleted() error {
-	if u.deletedAt != nil {
+	if (*u).deletedAt != nil {
 		return ErrUserAlreadyDeleted
 	}
 	return nil
