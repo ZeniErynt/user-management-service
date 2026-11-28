@@ -3,8 +3,10 @@ package domain
 import (
 	"context"
 	"errors"
+	"net/mail"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 const (
@@ -45,39 +47,48 @@ type User struct {
 	deletedAt *time.Time
 }
 
-func NewUser(name, email, plainPassword string) (*User, error) {
-	return &User{name: name, email: email, password: plainPassword}, nil
+func NewUser(name, email, plainPassword string) *User {
+	return &User{
+		name:     name,
+		email:    email,
+		password: plainPassword,
+	}
 }
 
 func (u *User) ValidateName() error {
-	if u.name == "" {
+	normalizedName := strings.TrimSpace(u.name)
+	if normalizedName == "" {
 		return ErrInvalidName
 	}
 
-	if len(u.name) < MinNameLength {
+	length := utf8.RuneCountInString(normalizedName)
+	if length < MinNameLength {
 		return ErrInvalidName
 	}
-
-	if len(u.name) > MaxNameLength {
+	if length > MaxNameLength {
 		return ErrInvalidName
 	}
+	u.name = normalizedName
 
-	u.name = strings.TrimSpace(u.name)
 	return nil
 }
 
 func (u *User) ValidateEmail() error {
-	if u.email == "" {
+	normalizedEmail := strings.ToLower(strings.TrimSpace(u.email))
+	if normalizedEmail == "" {
+		return ErrInvalidEmail
+	}
+	if len(normalizedEmail) > MaxEmailLength {
 		return ErrInvalidEmail
 	}
 
-	if len(u.email) > MaxEmailLength {
+	addr, err := mail.ParseAddress(normalizedEmail)
+	if err != nil {
 		return ErrInvalidEmail
 	}
-
-	normalizedEmail := strings.ToLower(
-		strings.TrimSpace(u.email),
-	)
+	if addr.Address != normalizedEmail {
+		return ErrInvalidEmail
+	}
 	u.email = normalizedEmail
 
 	return nil
@@ -106,7 +117,7 @@ func (u *User) SetCreatedAt() {
 
 func (u *User) SetUpdatedAt() {
 	now := time.Now().UTC()
-	u.createdAt = &now
+	u.updatedAt = &now
 }
 
 func (u *User) SetDeletedAt() {
